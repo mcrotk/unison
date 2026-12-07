@@ -426,6 +426,24 @@ let lastCodepointsStart s count =
   in
   walkBack (String.length s) 0
 
+(* The byte offset where code point number [count] (counting from 0) of [s]
+   starts, or the length of [s] if it has no more than [count]. *)
+let firstCodepointsEnd s count =
+  let len = String.length s in
+  let rec walk pos seen =
+    if pos >= len then len
+    else if isUtf8Continuation s.[pos] then walk (pos + 1) seen
+    else if seen = count then pos
+    else walk (pos + 1) (seen + 1)
+  in
+  walk 0 0
+
+(* The first or last [count] code points of [s]. *)
+let firstCodepoints s count = String.sub s 0 (firstCodepointsEnd s count)
+let lastCodepoints s count =
+  let start = lastCodepointsStart s count in
+  String.sub s start (String.length s - start)
+
 (* Like [truncateString], but keeps the end of the string and marks what
    was cut with "..." at the front, for strings whose ends are what tell
    them apart, such as the root labels. *)

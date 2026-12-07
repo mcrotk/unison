@@ -392,7 +392,46 @@ let alwaysDisplayErrors prefix l =
   List.iter
     (fun err -> alwaysDisplay (Format.sprintf "%s%s\n" prefix err)) l
 
+(* The terminal's width, if the COLUMNS environment variable gives it.
+   Shells keep COLUMNS up to date but don't normally export it, so it is
+   known only when whatever runs unison passes it on. *)
+let terminalColumns () =
+  try int_of_string_opt (String.trim (System.getenv "COLUMNS"))
+  with Not_found -> None
+
+(* Columns kept free after a row's path: the row's two trailing spaces,
+   the prompt (such as "[f] ") and the key typed at it, and one more so
+   that nothing reaches the last column, where terminals wrap. *)
+let rowReserve = 8
+
+(* With less room than this, a path is left to wrap rather than cut down
+   to a stub. *)
+let minPathRoom = 25
+
+(* A row's path text: the item's path, followed by a note if it was moved
+   or renamed.  The path is shortened with [Uicommon.shortenPath] when it
+   would make the row wider than the terminal, if the terminal's width is
+   known and leaves at least [minPathRoom] for it.  The note is left as it
+   is. *)
+let rowPathText ri =
+  let (_, _, _, text) = Uicommon.reconItem2stringList Path.empty ri in
+  let path = Path.toString ri.path1 in
+  let pathStart = Uicommon.statusColumnsWidth () + 3 in
+  match terminalColumns () with
+  | Some columns when path <> "" && Util.startswith text path ->
+      let note =
+        String.sub text (String.length path)
+          (String.length text - String.length path) in
+      let room =
+        columns - pathStart - rowReserve - Util.codepointLength note in
+      if room < minPathRoom then text
+      else Uicommon.shortenPath room path ^ note
+  | _ -> text
+
 let alwaysDisplayDetails ri =
+  (* A row may show its path shortened, so the details give it in full. *)
+  let (_, _, _, text) = Uicommon.reconItem2stringList Path.empty ri in
+  if rowPathText ri <> text then alwaysDisplay ("Full path: " ^ text ^ "\n");
   alwaysDisplay ((Uicommon.details2string ri "  ") ^ "\n");
   match ri.replicas with
     Problem _ ->
@@ -405,7 +444,8 @@ let displayDetails ri =
   if not (Prefs.read silent) then alwaysDisplayDetails ri
 
 let displayri ri =
-  let (r1, action, r2, path) = Uicommon.reconItem2stringList Path.empty ri in
+  (* The path comes from [rowPathText], which may shorten it. *)
+  let (r1, action, r2, _) = Uicommon.reconItem2stringList Path.empty ri in
   let forced =
     match ri.replicas with
       Different diff -> diff.direction <> diff.default_direction
@@ -422,7 +462,9 @@ let displayri ri =
     | Uicommon.AMerge      -> ((color `AMerge) ^ "<-M->" ^ (color `Reset), (color `AMerge) ^ "<=M=>" ^ (color `Reset))
   in
   let action = if forced then forcedAction else defaultAction in
-  let s = Format.sprintf "%s   %s  " (Uicommon.statusColumns r1 action r2) path in
+  let s =
+    Format.sprintf "%s   %s  " (Uicommon.statusColumns r1 action r2)
+      (rowPathText ri) in
   match ri.replicas with
     Problem _ ->
       alwaysDisplay s

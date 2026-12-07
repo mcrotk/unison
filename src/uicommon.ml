@@ -507,6 +507,102 @@ let statusColumns status1 action status2 =
   ^ arrowPadding ^ action ^ arrowPadding
   ^ Util.padRight width2 (String.trim status2)
 
+(* The width on screen of what [statusColumns] returns, which is the same
+   for every row. *)
+let statusColumnsWidth () =
+  let (_, (width1, width2)) = rootColumns () in
+  width1 + 2 * String.length arrowPadding + arrowWidth + width2
+
+(**********************************************************************
+                 Shortening long paths in the text UI
+ **********************************************************************)
+
+(* A name is never cut shorter than this, leaving a few characters on
+   each side of the "…". *)
+let minCutNameLength = 9
+
+(* Cuts [name] to [length] code points by replacing its middle with "…",
+   keeping its start and end, where a name's most telling parts usually
+   are (for a file, the end holds its extension). *)
+let cutNameMiddle name length =
+  if Util.codepointLength name <= length then name
+  else
+    let kept = max 0 (length - 1) in
+    let headCount = (kept + 1) / 2 in
+    Util.firstCodepoints name headCount ^ "…"
+    ^ Util.lastCodepoints name (kept - headCount)
+
+(* Shortens the longest of [lengths] by one, or returns None if all of
+   them are already at [minCutNameLength] or below. *)
+let shortenLongest lengths =
+  let longest = List.fold_left max 0 lengths in
+  let rec shortenFirst = function
+    | [] -> []
+    | l :: rest when l = longest -> (l - 1) :: rest
+    | l :: rest -> l :: shortenFirst rest
+  in
+  if longest <= minCutNameLength then None else Some (shortenFirst lengths)
+
+(* Lengths for names, one character at a time off the longest, until they
+   add up to no more than [total].  None if they can't get that short. *)
+let rec fitNameLengths lengths total =
+  if List.fold_left ( + ) 0 lengths <= total then Some lengths
+  else
+    match shortenLongest lengths with
+    | Some shorter -> fitNameLengths shorter total
+    | None -> None
+
+(* Joins path parts (names, and "..." for folders left out) into a path of
+   at most [room] code points by cutting the middles of the longest names.
+   None if even that doesn't make it fit. *)
+let cutNamesToFit room parts =
+  let isName part = part <> "..." in
+  let names = List.filter isName parts in
+  let nameLengths = List.map Util.codepointLength names in
+  let separators =
+    Util.codepointLength (String.concat "/" parts)
+    - List.fold_left ( + ) 0 nameLengths in
+  match fitNameLengths nameLengths (room - separators) with
+  | None -> None
+  | Some lengths ->
+      let rec rebuild parts lengths =
+        match parts, lengths with
+        | part :: rest, _ when not (isName part) -> part :: rebuild rest lengths
+        | part :: rest, length :: lengths ->
+            cutNameMiddle part length :: rebuild rest lengths
+        | _ -> []
+      in
+      Some (String.concat "/" (rebuild parts lengths))
+
+(* Shortens a file's path (relative to the roots) to at most [room] code
+   points, if it is longer.  First, the folders between the first one and
+   the last ones are left out, shown as "...", keeping as many of the last
+   names as fit, but at least the file and its folder.  If that doesn't
+   fit, the middles of the longest names are cut out, shown as "…".  If
+   nothing fits, the path is left whole. *)
+let shortenPath room path =
+  let fits parts = Util.codepointLength (String.concat "/" parts) <= room in
+  let names = String.split_on_char '/' path in
+  let count = List.length names in
+  (* The first name, "...", and the last [k]; or all of them if that
+     would leave nothing out. *)
+  let keep k =
+    if k >= count - 1 then names
+    else List.hd names :: "..." :: lastElements k names
+  in
+  let rec keepWhatFits k =
+    if k < 2 then None
+    else if fits (keep k) then Some (keep k)
+    else keepWhatFits (k - 1)
+  in
+  if Util.codepointLength path <= room then path
+  else
+    match keepWhatFits (count - 2) with
+    | Some parts -> String.concat "/" parts
+    | None ->
+        Option.value (cutNamesToFit room (keep (min 2 (count - 1))))
+          ~default:path
+
 type action = AError | ASkip of bool | ALtoR of bool | ARtoL of bool | AMerge
 
 let direction2action partial dir =

@@ -56,6 +56,8 @@ val truncateString : string -> int (* number of Unicode code points *) -> string
 val truncateStringLeft : string -> int (* number of Unicode code points *) -> string
   (* Like [truncateString], but keeps the end of the string *)
 val codepointLength : string -> int
+val firstCodepoints : string -> int -> string  (* the first N code points *)
+val lastCodepoints : string -> int -> string   (* the last N code points *)
 val padLeft : int -> string -> string   (* pads to N code points *)
 val padRight : int -> string -> string  (* pads to N code points *)
 val startswith : string -> string -> bool  (* STR,PREFIX *)

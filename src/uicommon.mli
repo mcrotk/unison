@@ -65,6 +65,11 @@ val roots2string : ?decorate:(string -> string) -> unit -> string
 (* Lays out a row's two statuses and action under the labels from
    [roots2string] *)
 val statusColumns : string -> string -> string -> string
+(* The width on screen of what [statusColumns] returns *)
+val statusColumnsWidth : unit -> int
+(* Shortens a path to at most N code points by leaving out middle folders
+   and then cutting the middles of long names; left whole if it can't fit *)
+val shortenPath : int -> string -> string
 val roots2niceStrings : int -> Common.root * Common.root -> string * string
 
 (* Format a reconItem (and its status string) for display, eliding
