@@ -1,5 +1,8 @@
+# Modified 2026 by Michael C. Rotkowitz (mcrotk fork): distinguishing
+# root labels and path shortening in the text UI
+
 MAJORVERSION=2.54
 
-VERSION=2.54.0
+VERSION=2.54.0+mcrotk
 
 NAME=unison
