@@ -404,6 +404,42 @@ let truncateString s count =
   else
     s' ^ s''
 
+(* True for the bytes that continue a multi-byte UTF-8 sequence, which
+   therefore don't start a code point of their own. *)
+let isUtf8Continuation c = Char.code c land 0xC0 = 0x80
+
+(* The number of Unicode code points in a UTF-8 string.  Used as its width
+   on screen, which is exact except for wide and combining characters. *)
+let codepointLength s =
+  let n = ref 0 in
+  String.iter (fun c -> if not (isUtf8Continuation c) then incr n) s;
+  !n
+
+(* The byte offset where the last [count] code points of [s] start (0 if
+   [s] has no more than [count]). *)
+let lastCodepointsStart s count =
+  let rec walkBack pos kept =
+    if pos <= 0 || kept >= count then pos else
+    let pos = pos - 1 in
+    if isUtf8Continuation s.[pos] then walkBack pos kept
+    else walkBack pos (kept + 1)
+  in
+  walkBack (String.length s) 0
+
+(* Like [truncateString], but keeps the end of the string and marks what
+   was cut with "..." at the front, for strings whose ends are what tell
+   them apart, such as the root labels. *)
+let truncateStringLeft s count =
+  let s = Unicode.compose (Unicode.protect s) in
+  if codepointLength s <= count then s else
+  let start = lastCodepointsStart s (max 1 (count - 3)) in
+  "..." ^ String.sub s start (String.length s - start)
+
+(* Pad a string with spaces on the left or right to [n] code points, for
+   lining up text that may contain non-ASCII characters. *)
+let padLeft n s = String.make (max 0 (n - codepointLength s)) ' ' ^ s
+let padRight n s = s ^ String.make (max 0 (n - codepointLength s)) ' '
+
 let findsubstring ?reverse:(rev=false) s1 s2 =
   let l1 = String.length s1 in
   let l2 = String.length s2 in

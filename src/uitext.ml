@@ -134,7 +134,13 @@ let color t =
   | `DiffAdd     -> "\027[32m"
   | `DiffDel     -> "\027[31m"
   | `DiffLoc     -> "\027[36m"
+  | `RootLabel   -> "\027[4m"
   | _            -> ""
+
+(* The roots' labels in the header are underlined, which (unlike a color)
+   means nothing else in this UI's output, and shows where each label
+   starts and ends. *)
+let styleRootLabel label = color `RootLabel ^ label ^ color `Reset
 
 let lineRegexp = Str.regexp "^"
 
@@ -416,7 +422,7 @@ let displayri ri =
     | Uicommon.AMerge      -> ((color `AMerge) ^ "<-M->" ^ (color `Reset), (color `AMerge) ^ "<=M=>" ^ (color `Reset))
   in
   let action = if forced then forcedAction else defaultAction in
-  let s = Format.sprintf "%s %s %s   %s  " r1 action r2 path in
+  let s = Format.sprintf "%s   %s  " (Uicommon.statusColumns r1 action r2) path in
   match ri.replicas with
     Problem _ ->
       alwaysDisplay s
@@ -429,7 +435,7 @@ type proceed = ConfirmBeforeProceeding | ProceedImmediately
 
 (* "interact [] rilist" interactively reconciles each list item *)
 let interact prilist rilist =
-  if not (Prefs.read Globals.batch) then display ("\n" ^ Uicommon.roots2string() ^ "\n");
+  if not (Prefs.read Globals.batch) then display ("\n" ^ Uicommon.roots2string ~decorate:styleRootLabel () ^ "\n");
   let (r1,r2) = Globals.roots() in
   let (host1, host2) = root2hostname r1, root2hostname r2 in
   let showdiffs ri =
@@ -495,7 +501,7 @@ let interact prilist rilist =
           displayri pri; display "\n"; display s; display "\n";
           previous pril (pri::ril)
       | pri::pril -> loop pril (pri::ril)
-      | [] -> display ("\n" ^ Uicommon.roots2string() ^ "\n"); loop prev ril in
+      | [] -> display ("\n" ^ Uicommon.roots2string ~decorate:styleRootLabel () ^ "\n"); loop prev ril in
     let rec forward n prev ril =
       match n, prev, ril with
         0, prev, ril -> loop prev ril

@@ -293,26 +293,170 @@ let replicaContent2shortString rc =
   | (`FILE|`SYMLINK|`DIRECTORY), `Deleted
                               -> assert false
 
+(* The folders in a path, without the empty names that "//" or a trailing
+   "/" leave, and without ".".  Names are composed into one code point per
+   character (macOS stores accented names decomposed), so that lengths
+   count what the screen shows. *)
+let pathComponents path =
+  List.filter (fun c -> c <> "" && c <> ".")
+    (String.split_on_char '/' (Unicode.compose (Unicode.protect path)))
+
+(* Splits two lists into the elements they share at their start and what
+   is left of each. *)
+let rec splitSharedPrefix l1 l2 =
+  match l1, l2 with
+  | x1 :: r1, x2 :: r2 when x1 = x2 ->
+      let (shared, rest1, rest2) = splitSharedPrefix r1 r2 in
+      (x1 :: shared, rest1, rest2)
+  | _ -> ([], l1, l2)
+
+(* The number of elements two lists share at their end. *)
+let sharedSuffixLength l1 l2 =
+  let rec count l1 l2 =
+    match l1, l2 with
+    | x1 :: r1, x2 :: r2 when x1 = x2 -> 1 + count r1 r2
+    | _ -> 0
+  in
+  count (List.rev l1) (List.rev l2)
+
+(* The last [n] elements of a list (all of them if it has fewer). *)
+let lastElements n l =
+  let rec drop k l =
+    match l with
+    | _ :: rest when k > 0 -> drop (k - 1) rest
+    | _ -> l
+  in
+  drop (List.length l - n) l
+
+(* The two local roots' paths as given on the command line or in the
+   profile, as lists of folders, when both are absolute and free of "..".
+   Unlike the canonical roots, these keep the names of any symbolic links
+   the user went through, and so show which ending the user thinks of the
+   two roots as sharing: for ~/udocsd/org and ~/udocsl/org it is just
+   "org", although both links lead into folders named Documents. *)
+let rawLocalRootComponents () =
+  let usable path =
+    String.length path > 0 && path.[0] = '/'
+    && not (List.mem ".." (String.split_on_char '/' path)) in
+  match Globals.parsedClRawRoots () with
+  | [Clroot.ConnectLocal (Some path1); Clroot.ConnectLocal (Some path2)]
+    when usable path1 && usable path2 ->
+      Some (pathComponents path1, pathComponents path2)
+  | _ -> None
+
+(* The user's home folder as a list of folders, if HOME is set. *)
+let homeComponents () =
+  try Some (pathComponents (System.getenv "HOME")) with Not_found -> None
+
+(* The label for one local root.  [shared] is the folders the two roots
+   share at the start, [rest] this root's folders after them, and [ending]
+   how many of its last folders to show (at least 1).  The label is the
+   first folder where the roots differ, then "..." for any folders hidden,
+   then the ending; when nothing would be hidden, it is the whole of
+   [rest].  When the shared start is the home folder, the label starts with
+   "~/".  A root that is the shared start itself is shown as "~", or by the
+   name of its last folder. *)
+let localRootLabel ~startsAtHome shared rest ending =
+  let lead = if startsAtHome then "~/" else "" in
+  let ending = max 1 ending in
+  match rest with
+  | [] ->
+      if startsAtHome then "~"
+      else (match List.rev shared with last :: _ -> last | [] -> "/")
+  | first :: _ ->
+      if List.length rest <= ending + 1 then lead ^ String.concat "/" rest
+      else
+        lead ^ first ^ "/.../" ^ String.concat "/" (lastElements ending rest)
+
+(* Labels for two local roots that fit in [width] code points if they can.
+   The ending the roots share is shown in full if both labels then fit,
+   and otherwise shortened on both sides together, down to the last
+   folder. *)
+let fitLocalRootLabels width ~startsAtHome shared rest1 rest2 sharedEnding =
+  let fits label = Util.codepointLength label <= width in
+  let rec shorten ending =
+    let label1 = localRootLabel ~startsAtHome shared rest1 ending
+    and label2 = localRootLabel ~startsAtHome shared rest2 ending in
+    if (fits label1 && fits label2) || ending <= 1 then (label1, label2)
+    else shorten (ending - 1)
+  in
+  shorten sharedEnding
+
+(* Cuts labels that are still longer than [width] at their end, where the
+   ending the two share is, since the folder that tells them apart is at
+   the front.  If that leaves them the same (which happens only when the
+   first differing folders are themselves too long), they are cut at the
+   front instead, keeping the ends of those folders' names, where names
+   such as "Cryptomator-desktop" and "Cryptomator-laptop" differ. *)
+let cutRootLabels width (label1, label2) =
+  let cut1 = Util.truncateString label1 width
+  and cut2 = Util.truncateString label2 width in
+  if cut1 <> cut2 then (cut1, cut2)
+  else (Util.truncateStringLeft label1 width,
+        Util.truncateStringLeft label2 width)
+
+(* Labels for two local roots, at most [width] code points each, as
+   described at [localRootLabel].  The roots' shared start is taken from
+   their canonical paths, and their shared ending from the paths as given
+   when those are usable.  Should the labels still come out the same, the
+   whole canonical paths are used, cut at the front. *)
+let localRootLabels width fspath1 fspath2 =
+  let path1 = pathComponents (Fspath.toString fspath1)
+  and path2 = pathComponents (Fspath.toString fspath2) in
+  let (shared, rest1, rest2) = splitSharedPrefix path1 path2 in
+  let startsAtHome = shared <> [] && Some shared = homeComponents () in
+  let sharedEnding =
+    match rawLocalRootComponents () with
+    | Some (raw1, raw2) -> sharedSuffixLength raw1 raw2
+    | None -> sharedSuffixLength rest1 rest2
+  in
+  let (label1, label2) =
+    cutRootLabels width
+      (fitLocalRootLabels width ~startsAtHome shared rest1 rest2 sharedEnding)
+  in
+  if label1 <> label2 then (label1, label2)
+  else
+    let whole fspath = Util.truncateStringLeft (Fspath.toString fspath) width in
+    (whole fspath1, whole fspath2)
+
 let roots2niceStrings length = function
    (Local,fspath1), (Local,fspath2) ->
-    let name1, name2 = Fspath.differentSuffix fspath1 fspath2 in
-    (Util.truncateString name1 length, Util.truncateString name2 length)
+    localRootLabels length fspath1 fspath2
  | (Local,fspath1), (Remote host, fspath2) ->
     (Util.truncateString "local" length, Util.truncateString host length)
  | (Remote host, fspath1), (Local,fspath2) ->
     (Util.truncateString host length, Util.truncateString "local" length)
  | _ -> assert false  (* BOGUS? *)
 
+(* In the text UI, each root's label heads a column holding that root's
+   status ("changed", "new file" and so on), as wide as its own label, so
+   that the file paths after the right column start soon after the right
+   label ends.  The minimum fits the longest status.  The maximum fits
+   labels such as "~/Cryptomator-desktop/.../project-notes"; file paths
+   start at column width1 + width2 + 12, so at column 92 at the most. *)
+let minRootColumnWidth = 8
+let maxRootColumnWidth = 40
+
+(* The root labels for the text UI, and the widths of their columns. *)
+let rootColumns () =
+  let (label1, label2) =
+    roots2niceStrings maxRootColumnWidth (Globals.roots ()) in
+  let width label = max minRootColumnWidth (Util.codepointLength label) in
+  ((label1, label2), (width label1, width label2))
+
+(* The details of an item, one line per root, each starting with the
+   root's label.  Both labels are padded to the longer one's width, so
+   that the details line up. *)
 let details2string theRi sep =
   match theRi.replicas with
     Problem s ->
       Printf.sprintf "Error: %s\n" s
   | Different {rc1 = rc1; rc2 = rc2} ->
-      let root1str, root2str =
-        roots2niceStrings 12 (Globals.roots()) in
-      Printf.sprintf "%-12s : %s\n%-12s : %s"
-        root1str (replicaContent2string rc1 sep)
-        root2str (replicaContent2string rc2 sep)
+      let ((root1str, root2str), (width1, width2)) = rootColumns () in
+      let width = max width1 width2 in
+      Printf.sprintf "%s : %s\n%s : %s"
+        (Util.padRight width root1str) (replicaContent2string rc1 sep)
+        (Util.padRight width root2str) (replicaContent2string rc2 sep)
 
 let displayPath previousPath path =
   let previousNames = Path.toNames previousPath in
@@ -334,9 +478,34 @@ let displayPath previousPath path =
   let spaces = String.make (level*3) ' ' in
   spaces ^ (Path.toString suffixPath)
 
-let roots2string () =
-  let replica1, replica2 = roots2niceStrings 12 (Globals.roots()) in
-  (Printf.sprintf "%-12s   %-12s       " replica1 replica2)
+(* Between the two status columns sits the action arrow ("---->" and so
+   on, 5 characters), with two spaces on either side. *)
+let arrowWidth = 5
+let arrowPadding = "  "
+
+(* The header line naming the roots above their status columns.  The left
+   label is right-aligned, so that it ends where the left status column
+   ends, and the right label starts where the right status column starts.
+   [decorate] is applied to each label padded to its column's width, so
+   that when the text UI underlines the labels, the underline spans the
+   whole column even under a label shorter than the statuses (such as
+   "~"). *)
+let roots2string ?(decorate = fun label -> label) () =
+  let ((replica1, replica2), (width1, width2)) = rootColumns () in
+  let gap = 2 * String.length arrowPadding + arrowWidth in
+  decorate (Util.padLeft width1 replica1) ^ String.make gap ' '
+  ^ decorate (Util.padRight width2 replica2)
+
+(* The two status columns of a row in the text UI, with the action between
+   them, lined up under the labels from [roots2string].  The statuses come
+   from [reconItem2stringList], padded with spaces, which are trimmed here
+   before the statuses are aligned.  [action] is passed in already formatted,
+   since the text UI colors it. *)
+let statusColumns status1 action status2 =
+  let (_, (width1, width2)) = rootColumns () in
+  Util.padLeft width1 (String.trim status1)
+  ^ arrowPadding ^ action ^ arrowPadding
+  ^ Util.padRight width2 (String.trim status2)
 
 type action = AError | ASkip of bool | ALtoR of bool | ARtoL of bool | AMerge
 

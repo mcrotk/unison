@@ -59,7 +59,12 @@ val displayPath : Path.t -> Path.t -> string
 
 (* Format the names of the roots for display at the head of the
    corresponding columns in the UI *)
-val roots2string : unit -> string
+(* The header line naming the roots; [decorate] is applied to each label's
+   text (not its padding) *)
+val roots2string : ?decorate:(string -> string) -> unit -> string
+(* Lays out a row's two statuses and action under the labels from
+   [roots2string] *)
+val statusColumns : string -> string -> string -> string
 val roots2niceStrings : int -> Common.root * Common.root -> string * string
 
 (* Format a reconItem (and its status string) for display, eliding

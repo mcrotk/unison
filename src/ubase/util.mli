@@ -53,6 +53,11 @@ val stringSetFromList : string list -> StringSet.t
 
 (* String manipulation *)
 val truncateString : string -> int (* number of Unicode code points *) -> string
+val truncateStringLeft : string -> int (* number of Unicode code points *) -> string
+  (* Like [truncateString], but keeps the end of the string *)
+val codepointLength : string -> int
+val padLeft : int -> string -> string   (* pads to N code points *)
+val padRight : int -> string -> string  (* pads to N code points *)
 val startswith : string -> string -> bool  (* STR,PREFIX *)
 val endswith : string -> string -> bool
 val findsubstring : ?reverse:bool -> string -> string -> int option
