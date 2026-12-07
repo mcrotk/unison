@@ -1,5 +1,7 @@
 (* Unison file synchronizer: src/ubase/util.mli *)
 (* Copyright 1999-2020, Benjamin C. Pierce (see COPYING for details) *)
+(* Modified 2026 by Michael C. Rotkowitz (mcrotk fork): distinguishing
+   root labels and path shortening in the text UI *)
 
 (* Miscellaneous utility functions and datatypes *)
 

@@ -14,6 +14,8 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 *)
+(* Modified 2026 by Michael C. Rotkowitz (mcrotk fork): distinguishing
+   root labels and path shortening in the text UI *)
 
 
 (*****************************************************************************)

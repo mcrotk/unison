@@ -1,5 +1,7 @@
 (* Unison file synchronizer: src/uicommon.mli *)
 (* Copyright 1999-2020, Benjamin C. Pierce (see COPYING for details) *)
+(* Modified 2026 by Michael C. Rotkowitz (mcrotk fork): distinguishing
+   root labels and path shortening in the text UI *)
 
 (* Kinds of UI *)
 type interface =
