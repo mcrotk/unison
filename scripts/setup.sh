@@ -301,7 +301,7 @@ main() {
     setup_styles
     parse_args "$@"
     [[ -f "$ROOT/src/Makefile.ProjectInfo" ]] || die "run this from a clone of the fork"
-    printf '%sSetting up Unison (mcrotk fork) from %s%s\n' "$BOLD" "$ROOT" "$RESET"
+    printf '%sSetting up Unison+mcrotk from %s%s\n' "$BOLD" "$ROOT" "$RESET"
     check_build_tools
     check_ocaml
     build
