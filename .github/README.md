@@ -2,7 +2,7 @@
 
 [![License: GPL-3.0](https://badgen.net/github/license/mcrotk/unison)](../LICENSE) [![Version](https://badgen.net/github/tag/mcrotk/unison?label=version)](https://github.com/mcrotk/unison/tags)
 
-Unison+mcrotk is based on release 2.54.0 of [Unison](https://github.com/bcpierce00/unison). Its text interface shows clearly which root is which and fits long file paths to the terminal, and it changes nothing else, so synchronization itself works exactly as in Unison 2.54.0. Its version, `2.54.0+mcrotk`, marks it as this fork's build. The fork isn't affiliated with the Unison project, whose own README is [in the main Unison repository](https://github.com/bcpierce00/unison#readme).
+This is a fork of [Unison](https://github.com/bcpierce00/unison), the file synchronizer, whose text interface shows clearly which root is which and fits long file paths to the terminal. It's based on release 2.54.0 and changes nothing else, so synchronization itself works exactly as in Unison 2.54.0. Its version, `2.54.0+mcrotk`, marks it as this fork's build. The fork isn't affiliated with the Unison project, whose own README is [in the main Unison repository](https://github.com/bcpierce00/unison#readme).
 
 ## Purpose
 
