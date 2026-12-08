@@ -177,7 +177,7 @@ Whichever way it's passed, Unison uses the width at the moment it starts, so res
 
 The fork's changes were written with assistance from Claude Code. The Unison project has strict rules against LLM-assisted code (see its [CONTRIBUTING.md](https://github.com/bcpierce00/unison/blob/master/CONTRIBUTING.md)), so the changes aren't offered upstream; if those rules are ever relaxed, the fork's maintainer would be glad to offer them for merging into Unison. Until then, please report problems with this build here rather than to the Unison project.
 
-Unison's own test suite (`unison -selftest`) passes on the fork, with output identical to Unison 2.54.0's apart from the version. The fork has only been built and used on macOS, and only through its text interface. Unison's graphical interfaces also use the new labels, at their own widths, but they haven't been built or tried with the fork, and remote synchronization hasn't been tested.
+Unison's own test suite (`unison -selftest`) passes on the fork, with output identical to Unison 2.54.0's apart from the version. Unison's continuous integration, run on the fork, also built it and ran its tests on macOS, Linux and Windows, including self-tests between a Unison client and server, which use the same protocol as remote synchronization. Unison's graphical interfaces, which also use the new labels at their own widths, compiled on all three systems but haven't been tried, and compatibility with older versions of Unison over a network hasn't been checked. Day-to-day use so far has been through the text interface on macOS.
 
 ## License
 
