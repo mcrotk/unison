@@ -118,7 +118,21 @@ On Linux, a C compiler and `make` usually come in a single package, such as `bui
 
 ## Installation
 
-The fork is built from source. Cloning the repository checks out the `mcrotk` branch, which holds the fork's changes on top of Unison 2.54.0, and the setup script in that branch does the rest:
+The fork can be installed in three ways, all of which build it from source: with Homebrew, with the fork's setup script, or by hand.
+
+### Homebrew
+
+With Homebrew, one command builds and installs the fork from its own tap, [mcrotk/homebrew-unison](https://github.com/mcrotk/homebrew-unison), installing OCaml for the build if it isn't there already:
+
+```sh
+brew install mcrotk/unison/unison-mcrotk
+```
+
+The fork installs a program called `unison`, so it can't be active at the same time as Homebrew's own `unison` formula. If that one is installed, Homebrew stops and asks you to first uninstall it with `brew uninstall unison`, or deactivate it with `brew unlink unison` while keeping it installed. Later versions of the fork arrive through the usual `brew upgrade` command.
+
+### Setup script
+
+Cloning the repository checks out the `mcrotk` branch, which holds the fork's changes on top of Unison 2.54.0, and the setup script in that branch does the rest:
 
 ```sh
 git clone https://github.com/mcrotk/unison.git
@@ -127,8 +141,6 @@ scripts/setup.sh
 ```
 
 The script checks for the tools listed under [Requirements](#requirements), and compiles a small test program to make sure they work. On macOS with Homebrew, it offers to install OCaml if it's missing; for anything else that's missing, it prints the command that installs it and stops. It then builds the fork, installs it as `~/.local/bin/unison`, and warns if that folder isn't in your search path or if another Unison comes earlier in it. It doesn't change any of your shell's startup files. To install into a different folder, give it with `--bin-dir`, and run `scripts/setup.sh --help` for the other options.
-
-If you'd rather go through the steps yourself, follow the ones in the next section.
 
 ### Manual installation
 
