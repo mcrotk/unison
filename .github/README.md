@@ -124,7 +124,7 @@ cd unison
 scripts/setup.sh
 ```
 
-The script checks for the tools listed under [Requirements](#requirements). On macOS with Homebrew, it offers to install OCaml if it's missing; for anything else that's missing, it prints the command that installs it and stops. It then builds the fork, installs it as `~/.local/bin/unison`, and warns if that folder isn't in your search path or if another Unison comes earlier in it. It doesn't change any of your shell's startup files. To install into a different folder, give it with `--bin-dir`, and run `scripts/setup.sh --help` for the other options.
+The script checks for the tools listed under [Requirements](#requirements), and compiles a small test program to make sure they work. On macOS with Homebrew, it offers to install OCaml if it's missing; for anything else that's missing, it prints the command that installs it and stops. It then builds the fork, installs it as `~/.local/bin/unison`, and warns if that folder isn't in your search path or if another Unison comes earlier in it. It doesn't change any of your shell's startup files. To install into a different folder, give it with `--bin-dir`, and run `scripts/setup.sh --help` for the other options.
 
 If you'd rather go through the steps yourself, follow the ones in the next section.
 
