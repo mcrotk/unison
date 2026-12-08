@@ -58,6 +58,12 @@ man/unison.1
 src/.depend.dot.tmp
 src/DEPENDENCIES.ps
 
+Makefile*.cfg
 _build
 .merlin
 *.install
+
+# Modified 2026 by Michael C. Rotkowitz (mcrotk fork): ignores the build's generated files.
+# Makefile*.cfg above matches the line Unison added after 2.54.0. The man page's
+# intermediate files are written to src/ (not man/, where the entry above expects them).
+/src/opt_*.tmp
