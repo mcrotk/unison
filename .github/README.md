@@ -4,6 +4,8 @@
 
 This is a fork of [Unison](https://github.com/bcpierce00/unison), the file synchronizer, whose text interface shows clearly which root is which and fits long file paths to the terminal. It's based on release 2.54.0 and changes nothing else, so synchronization itself works exactly as in Unison 2.54.0. Its version, `2.54.0+mcrotk`, marks it as this fork's build. The fork isn't affiliated with the Unison project, whose own README is [in the main Unison repository](https://github.com/bcpierce00/unison#readme).
 
+[Purpose](#purpose) · [Features](#features) · [Requirements](#requirements) · [Installation](#installation) · [Usage](#usage) · [Development](#development) · [License](#license)
+
 ## Purpose
 
 Unison's text interface often makes it hard to tell which root is which. Above its list of changes, it labels each root with at most 12 characters, cutting any longer label short with "..." after only its first 9 characters. That's rarely enough to recognize a root, let alone to tell the two apart and so see which way each change's arrow points. The fork fixes this, along with two smaller problems in the same display:
