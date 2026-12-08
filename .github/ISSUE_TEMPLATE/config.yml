@@ -1,8 +1,7 @@
-blank_issues_enabled: false
+# Modified 2026 by Michael C. Rotkowitz (mcrotk fork): issues opened here are for
+# the fork's changes, so blank issues are allowed and Unison's own templates removed.
+blank_issues_enabled: true
 contact_links:
-  - name: Asking for Help
-    url: https://github.com/bcpierce00/unison/wiki/Mailing-Lists
-    about: Please direct questions the unison-users@ list, or unison-hackers@ if reading source code is helpful.
-  - name: Feature Requests (not fully worked out)
-    url: https://github.com/bcpierce00/unison/wiki/Mailing-Lists
-    about: Please bring up feature requests that are not fully designed on a mailing list.
+  - name: Problems with Unison itself
+    url: https://github.com/bcpierce00/unison/wiki/Reporting-Bugs-and-Feature-Requests
+    about: For problems that also happen with the official Unison, see the Unison project's guidelines and mailing lists.
